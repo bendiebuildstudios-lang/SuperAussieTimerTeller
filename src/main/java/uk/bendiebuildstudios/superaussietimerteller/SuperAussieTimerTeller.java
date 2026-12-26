@@ -87,9 +87,7 @@ public final class SuperAussieTimerTeller implements ClientModInitializer {
         });
     }
 
-    private static void registerReminder(com.mojang.brigadier.CommandDispatcher<com.mojang.brigadier.tree.CommandNode<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource>> unused, String name) {}
-
-    private static void registerReminder(com.mojang.brigadier.CommandDispatcher<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> dispatcher, String name) {
+private static void registerReminder(com.mojang.brigadier.CommandDispatcher<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> dispatcher, String name) {
         dispatcher.register(literal(name).then(argument("time_and_optional_region", StringArgumentType.greedyString())
                 .executes(context -> {
                     String raw = StringArgumentType.getString(context, "time_and_optional_region").trim();
