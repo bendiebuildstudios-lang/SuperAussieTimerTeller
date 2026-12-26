@@ -8,6 +8,8 @@ import net.minecraft.network.chat.Component;
 
 public final class ClockSettingsScreen extends Screen {
     private static final int[] COLORS = {0xFFFFFFFF, 0xFFFFD54F, 0xFF80D8FF, 0xFF80FF80, 0xFFFF8080, 0xFFD6A8FF};
+    private static final float MIN_SIZE = 0.5f;
+    private static final float MAX_SIZE = 2.5f;
     private boolean draggingSize;
 
     public ClockSettingsScreen() {
@@ -30,10 +32,10 @@ public final class ClockSettingsScreen extends Screen {
         int barRight = center + 105;
         int barY = top + 121;
         graphics.fill(barLeft, barY, barRight, barY + 6, 0xFF555555);
-        int knob = barLeft + Math.round((ClockSettings.size - 0.75f) / 1.25f * (barRight - barLeft));
+        int knob = barLeft + Math.round((ClockSettings.size - MIN_SIZE) / (MAX_SIZE - MIN_SIZE) * (barRight - barLeft));
         graphics.fill(knob - 3, barY - 4, knob + 3, barY + 10, 0xFFFFFFFF);
         graphics.text(Minecraft.getInstance().font, "[ Done ]", center - 22, top + 148, 0xFF80FF80, true);
-        graphics.text(Minecraft.getInstance().font, "Drag the size slider; click colour or corner to cycle.", center - 112, top + 166, 0xFFB0B0B0, false);
+        graphics.text(Minecraft.getInstance().font, "Drag size: 0.5x (small) to 2.5x (large).", center - 105, top + 166, 0xFFB0B0B0, false);
     }
 
     @Override
@@ -69,9 +71,8 @@ public final class ClockSettingsScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-        double mouseX = event.x();
         if (draggingSize && event.button() == 0) {
-            updateSize(mouseX, width / 2);
+            updateSize(event.x(), width / 2);
             return true;
         }
         return super.mouseDragged(event, dragX, dragY);
@@ -85,7 +86,7 @@ public final class ClockSettingsScreen extends Screen {
 
     private void updateSize(double mouseX, int center) {
         float fraction = (float) Math.max(0, Math.min(1, (mouseX - (center - 105)) / 210.0));
-        ClockSettings.size = 0.75f + fraction * 1.25f;
+        ClockSettings.size = MIN_SIZE + fraction * (MAX_SIZE - MIN_SIZE);
         ClockSettings.save();
     }
 
