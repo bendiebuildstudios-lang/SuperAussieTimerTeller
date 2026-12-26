@@ -180,5 +180,25 @@ private static void registerReminder(com.mojang.brigadier.CommandDispatcher<net.
         graphics.pose().pushMatrix(); graphics.pose().translate(x, y); graphics.pose().scale(scale, scale);
         graphics.fill(-4, -3, cachedLabelWidth + 4, 12, 0x88000000);
         graphics.text(minecraft.font, cachedLabel, 0, 0, ClockSettings.color, true); graphics.pose().popMatrix();
+
+        // Give each second of the final five-second reminder its own large,
+        // highly visible countdown number in the centre of the screen.
+        Instant reminder = ClockSettings.reminderTarget;
+        if (reminder != null) {
+            long remaining = reminder.toEpochMilli() - nowMillis;
+            if (remaining > 0 && remaining <= 5_000) {
+                String countdown = Long.toString((remaining + 999) / 1_000);
+                float countdownScale = 5.0f;
+                int textWidth = minecraft.font.width(countdown);
+                int textHeight = minecraft.font.lineHeight;
+                int countdownX = Math.round((screenWidth - textWidth * countdownScale) / 2.0f);
+                int countdownY = Math.round((screenHeight - textHeight * countdownScale) / 2.0f);
+                graphics.pose().pushMatrix();
+                graphics.pose().translate(countdownX, countdownY);
+                graphics.pose().scale(countdownScale, countdownScale);
+                graphics.text(minecraft.font, countdown, 0, 0, 0xFF7CFC00, true);
+                graphics.pose().popMatrix();
+            }
+        }
     }
 }
