@@ -3,12 +3,12 @@
 A Minecraft 26.2 Fabric client mod with a live multi-time-zone clock and timed reminders.
 
 ## Features
-- Live HUD clock, shown in the top-right by default.
-- `/settime Aussie`, `/settime Server`, and `/settime UK`.
-- DST-aware zones: Sydney, California (Los Angeles), and the United Kingdom.
-- `/settimereminder HH:mm <region>` schedules the next occurrence in that region's local time. A countdown appears for the final five seconds.
-- `/settimesettings` opens the settings screen for clock colour, position, and size.
-- Settings are saved in the Minecraft config folder.
+- Live HUD clock with configurable time zone, colour, position, and size.
+- DST-aware regions: Sydney/NSW, Queensland, Victoria, South Australia, Northern Territory, Western Australia, Tasmania, ACT, UK, California/Pacific, and local computer time.
+- In-game settings panel for all clock options and reminder management.
+- Add a reminder directly in settings using 12-hour or 24-hour time (for example, `7 PM`, `7:30 PM`, or `19:30`), select its time zone, and cancel the active reminder.
+- Large lime-green final five-second countdown.
+- Settings and the active reminder are saved in the Minecraft config folder.
 
 ## Requirements
 - Minecraft 26.2
@@ -17,8 +17,9 @@ A Minecraft 26.2 Fabric client mod with a live multi-time-zone clock and timed r
 - Java 25
 
 ## Commands
-- `/settime <Aussie|Server|UK>`
-- `/settimereminder <HH:mm> <Aussie|Server|UK>`
-- `/settimesettings`
+- `/settime <region>` — change the HUD clock region.
+- `/settimereminder <time> [region]` — schedule a reminder.
+- `/servertimereminder <time>` — schedule a reminder in the selected server/California time zone.
+- `/settimesettings` — open the in-game settings panel.
 
-The clock defaults to UK time. "Aussie" means Sydney time; "Server" means California/Pacific time. All zones automatically observe daylight-saving changes.
+The clock defaults to UK time. "Server" means California/Pacific time. All supported regions automatically observe daylight-saving changes where applicable.
