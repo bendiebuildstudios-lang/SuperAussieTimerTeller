@@ -94,5 +94,5 @@ public final class ClockSettingsScreen extends Screen {
             case 1 -> "Top-left"; case 2 -> "Bottom-right"; case 3 -> "Bottom-left"; default -> "Top-right";
         };
     }
-    @Override public void onClose() { ClockSettings.save(); Minecraft.getInstance().gui.setScreen(null); }
+    @Override public void onClose() { ClockSettings.save(); Minecraft.getInstance().setScreen(null); }
 }
