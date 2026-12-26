@@ -33,7 +33,7 @@ public final class ClockSettings {
                 regionName = properties.getProperty("region", "UK");
                 color = Integer.parseUnsignedInt(properties.getProperty("color", "FFFFFFFF"), 16);
                 corner = Math.max(0, Math.min(3, Integer.parseInt(properties.getProperty("corner", "0"))));
-                size = Math.max(0.75f, Math.min(2.0f, Float.parseFloat(properties.getProperty("size", "1.0"))));
+                size = Math.max(0.5f, Math.min(2.5f, Float.parseFloat(properties.getProperty("size", "1.0"))));
                 String target = properties.getProperty("reminderTarget", "");
                 reminderTarget = target.isBlank() ? null : Instant.parse(target);
                 reminderRegion = properties.getProperty("reminderRegion", "");
@@ -42,6 +42,7 @@ public final class ClockSettings {
                 zone = ZoneId.of("Europe/London");
                 regionName = "UK";
                 reminderTarget = null;
+                size = 1.0f;
             }
         }
     }
