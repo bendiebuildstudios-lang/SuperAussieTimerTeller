@@ -81,7 +81,7 @@ public final class SuperAussieTimerTeller implements ClientModInitializer {
             registerReminder(dispatcher, "servertimereminder");
 
             dispatcher.register(literal("settimesettings").executes(context -> {
-                Minecraft.getInstance().setScreen(new ClockSettingsScreen());
+                Minecraft.getInstance().gui.setScreen(new ClockSettingsScreen());
                 return 1;
             }));
         });
