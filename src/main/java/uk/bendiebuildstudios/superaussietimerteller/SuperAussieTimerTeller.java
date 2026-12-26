@@ -4,7 +4,6 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
@@ -28,6 +27,11 @@ public final class SuperAussieTimerTeller implements ClientModInitializer {
     private static final SuggestionProvider<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> REGION_SUGGESTIONS =
             (context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(REGIONS, builder);
     private static final String[] TIMES = {"00:00", "06:00", "08:00", "09:00", "12:00", "15:00", "18:00", "20:00", "21:00", "23:59"};
+
+    // Reuse the rendered label between frames instead of allocating date/time objects and strings every frame.
+    private static String cachedLabel = "UK 00:00:00";
+    private static int cachedLabelWidth;
+    private static long nextClockRefreshMillis;
 
     @Override
     public void onInitializeClient() {
@@ -54,6 +58,7 @@ public final class SuperAussieTimerTeller implements ClientModInitializer {
                                 }
                                 ClockSettings.zone = zone;
                                 ClockSettings.regionName = canonicalRegion(requested);
+                                nextClockRefreshMillis = 0L;
                                 ClockSettings.save();
                                 context.getSource().sendFeedback(Component.literal("Clock changed to " + ClockSettings.regionName + " time (" + zone.getId() + ")."));
                                 return 1;
@@ -80,6 +85,8 @@ public final class SuperAussieTimerTeller implements ClientModInitializer {
                                             ClockSettings.reminderTarget = target.toInstant();
                                             ClockSettings.reminderRegion = canonicalRegion(region);
                                             ClockSettings.reminderTimeText = localTime.format(DateTimeFormatter.ofPattern("HH:mm"));
+                                            nextClockRefreshMillis = 0L;
+                                            ClockSettings.save();
                                             context.getSource().sendFeedback(Component.literal("Reminder set for " + ClockSettings.reminderTimeText + " " + ClockSettings.reminderRegion + " time."));
                                             return 1;
                                         } catch (RuntimeException exception) {
@@ -98,7 +105,8 @@ public final class SuperAussieTimerTeller implements ClientModInitializer {
     private static ZoneId zoneFor(String region) {
         return switch (region.toLowerCase(Locale.ROOT)) {
             case "aussie", "australia", "sydney" -> ZoneId.of("Australia/Sydney");
-            case "server", "california", "pacific" -> ZoneId.of("America/Los_Angeles");
+            // Server is California time; this zone automatically switches between PST and PDT.
+            case "server", "california", "pacific", "pst", "pdt" -> ZoneId.of("America/Los_Angeles");
             case "uk", "britain", "unitedkingdom" -> ZoneId.of("Europe/London");
             default -> null;
         };
@@ -107,45 +115,53 @@ public final class SuperAussieTimerTeller implements ClientModInitializer {
     private static String canonicalRegion(String region) {
         return switch (region.toLowerCase(Locale.ROOT)) {
             case "aussie", "australia", "sydney" -> "Aussie";
-            case "server", "california", "pacific" -> "Server";
+            case "server", "california", "pacific", "pst", "pdt" -> "Server";
             default -> "UK";
         };
+    }
+
+    private static void refreshClockLabel(Minecraft minecraft, long nowMillis) {
+        String time = ZonedDateTime.now(ClockSettings.zone).format(CLOCK_FORMAT);
+        String label = ClockSettings.regionName + " " + time;
+        Instant target = ClockSettings.reminderTarget;
+        if (target != null) {
+            long remaining = target.toEpochMilli() - nowMillis;
+            if (remaining >= 0 && remaining <= 5_000) {
+                label += "  |  " + ClockSettings.reminderRegion + " in " + ((remaining + 999) / 1_000) + "s";
+            } else if (remaining < 0) {
+                ClockSettings.reminderTarget = null;
+                ClockSettings.save();
+            }
+        }
+        cachedLabel = label;
+        cachedLabelWidth = minecraft.font.width(label);
+        nextClockRefreshMillis = nowMillis + 250L;
     }
 
     private static void renderClock(net.minecraft.client.gui.GuiGraphicsExtractor graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null || minecraft.gui.hud.isHidden()) return;
 
-        String time = ZonedDateTime.now(ClockSettings.zone).format(CLOCK_FORMAT);
-        String label = ClockSettings.regionName + " " + time;
-        long remaining = ClockSettings.reminderTarget == null ? -1L :
-                ClockSettings.reminderTarget.toEpochMilli() - System.currentTimeMillis();
+        long nowMillis = System.currentTimeMillis();
+        if (nowMillis >= nextClockRefreshMillis) refreshClockLabel(minecraft, nowMillis);
 
-        if (remaining >= 0 && remaining <= 5_000) {
-            long seconds = (remaining + 999) / 1_000;
-            label += "  |  " + ClockSettings.reminderRegion + " in " + seconds + "s";
-        } else if (remaining < 0 && ClockSettings.reminderTarget != null) {
-            ClockSettings.reminderTarget = null;
-            ClockSettings.save();
-        }
-
-        int width = minecraft.font.width(label);
-        int scaledWidth = graphics.guiWidth();
-        int scaledHeight = graphics.guiHeight();
+        float scale = ClockSettings.size;
+        int screenWidth = graphics.guiWidth();
+        int screenHeight = graphics.guiHeight();
+        int renderedWidth = Math.round(cachedLabelWidth * scale);
         int x = switch (ClockSettings.corner) {
             case 1, 3 -> 6;
-            default -> scaledWidth - width - 8;
+            default -> screenWidth - renderedWidth - 8;
         };
         int y = switch (ClockSettings.corner) {
-            case 2, 3 -> scaledHeight - 18;
+            case 2, 3 -> screenHeight - Math.round(18 * scale);
             default -> 8;
         };
-        float scale = ClockSettings.size;
         graphics.pose().pushMatrix();
         graphics.pose().translate(x, y);
         graphics.pose().scale(scale, scale);
-        graphics.fill(-4, -3, width + 4, 12, 0x88000000);
-        graphics.text(minecraft.font, label, 0, 0, ClockSettings.color, true);
+        graphics.fill(-4, -3, cachedLabelWidth + 4, 12, 0x88000000);
+        graphics.text(minecraft.font, cachedLabel, 0, 0, ClockSettings.color, true);
         graphics.pose().popMatrix();
     }
 }
